@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🔐 Password Analyzer Pro</title>
+  <style>
+    /* ── Variables ─────────────────────────────────────────── */
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --surface2:  #22263a;
+      --border:    #2e3350;
+      --text:      #e8eaf6;
+      --muted:     #7b82a8;
+      --accent:    #6c63ff;
+      --accent2:   #a78bfa;
+      --green:     #22c55e;
+      --yellow:    #eab308;
+      --orange:    #f97316;
+      --red:       #ef4444;
+      --radius:    12px;
+      --shadow:    0 4px 32px rgba(0,0,0,.4);
+    }
+    [data-theme="light"] {
+      --bg:       #f0f2ff;
+      --surface:  #ffffff;
+      --surface2: #f5f6ff;
+      --border:   #d1d5f0;
+      --text:     #1a1d27;
+      --muted:    #6b7280;
+      --shadow:   0 4px 24px rgba(108,99,255,.12);
+    }
+
+    /* ── Reset ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background .3s, color .3s;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header h1 span { color: var(--accent); }
+    .header-actions { display: flex; gap: .75rem; align-items: center; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* ── Cards ─────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: .8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    /* ── Buttons ────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .55rem 1.1rem;
+      border: none; border-radius: 8px;
+      font-size: .875rem; font-weight: 600;
+      cursor: pointer; transition: all .15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+    .btn-ghost {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-sm { padding: .35rem .75rem; font-size: .78rem; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── Input ──────────────────────────────────────────────── */
+    .input-wrap { position: relative; }
+    .input-wrap input {
+      width: 100%;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: .9rem 3rem .9rem 1rem;
+      font-size: 1.1rem;
+      color: var(--text);
+      letter-spacing: .05em;
+      font-family: 'Courier New', monospace;
+      transition: border-color .2s;
+    }
+    .input-wrap input:focus { outline: none; border-color: var(--accent); }
+    .input-wrap .toggle-vis {
+      position: absolute; right: .75rem; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none;
+      color: var(--muted); cursor: pointer; font-size: 1.1rem;
+    }
+    .input-wrap .toggle-vis:hover { color: var(--accent); }
+
+    /* ── Strength meter ─────────────────────────────────────── */
+    .strength-meter {
+      margin-top: 1rem;
+    }
+    .strength-bar-track {
+      height: 8px; background: var(--surface2);
+      border-radius: 99px; overflow: hidden;
+    }
+    .strength-bar-fill {
+      height: 100%; width: 0%;
+      border-radius: 99px;
+      transition: width .5s cubic-bezier(.4,0,.2,1), background .5s;
+    }
+    .strength-labels {
+      display: flex; justify-content: space-between;
+      margin-top: .4rem; font-size: .72rem; color: var(--muted);
+    }
+
+    /* ── Score display ──────────────────────────────────────── */
+    .score-ring {
+      display: flex; align-items: center; gap: 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    .ring-wrap {
+      position: relative; width: 90px; height: 90px; flex-shrink: 0;
+    }
+    .ring-wrap svg { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--surface2); stroke-width: 8; }
+    .ring-fill {
+      fill: none; stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 226;
+      stroke-dashoffset: 226;
+      transition: stroke-dashoffset .8s cubic-bezier(.4,0,.2,1), stroke .5s;
+    }
+    .ring-text {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .ring-score { font-size: 1.4rem; font-weight: 800; line-height: 1; }
+    .ring-grade { font-size: .75rem; color: var(--muted); margin-top: .1rem; }
+    .score-meta { flex: 1; }
+    .score-label { font-size: 1.3rem; font-weight: 700; }
+    .score-entropy { font-size: .8rem; color: var(--muted); margin-top: .25rem; }
+
+    /* ── Checks grid ────────────────────────────────────────── */
+    .checks-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: .75rem;
+      margin-bottom: 1rem;
+    }
+    .check-item {
+      background: var(--surface2);
+      border-radius: 10px; padding: .75rem 1rem;
+    }
+    .check-label { font-size: .72rem; color: var(--muted); margin-bottom: .3rem; }
+    .check-bar-track { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .check-bar-fill { height: 100%; border-radius: 99px; transition: width .5s; }
+    .check-val { font-size: .8rem; font-weight: 600; margin-top: .25rem; }
+
+    /* ── Issues / Suggestions ───────────────────────────────── */
+    .list-items { list-style: none; display: flex; flex-direction: column; gap: .5rem; }
+    .list-items li {
+      display: flex; align-items: flex-start; gap: .5rem;
+      font-size: .85rem; padding: .5rem .75rem;
+      border-radius: 8px;
+    }
+    .list-items li.issue { background: rgba(239,68,68,.1); border-left: 3px solid var(--red); }
+    .list-items li.suggest { background: rgba(108,99,255,.1); border-left: 3px solid var(--accent); }
+    .list-items li .icon { flex-shrink: 0; margin-top: .1rem; }
+
+    /* ── Crack times table ──────────────────────────────────── */
+    .crack-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .crack-table th, .crack-table td {
+      padding: .5rem .75rem; text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .crack-table th { color: var(--muted); font-weight: 600; font-size: .72rem; text-transform: uppercase; }
+    .crack-table td:last-child { font-weight: 600; }
+
+    /* ── Char stats ─────────────────────────────────────────── */
+    .char-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .char-pill {
+      display: inline-flex; align-items: center; gap: .35rem;
+      padding: .3rem .7rem; border-radius: 99px;
+      font-size: .78rem; font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .char-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* ── Generator panel ────────────────────────────────────── */
+    .suggestion-list { display: flex; flex-direction: column; gap: .6rem; }
+    .suggestion-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: .75rem 1rem;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; transition: border-color .15s;
+    }
+    .suggestion-item:hover { border-color: var(--accent); }
+    .suggestion-pwd {
+      font-family: 'Courier New', monospace;
+      font-size: .85rem; word-break: break-all;
+      flex: 1;
+    }
+    .suggestion-meta { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+    .suggestion-score {
+      display: flex; flex-direction: column; align-items: center;
+      gap: .1rem; flex-shrink: 0;
+    }
+    .score-badge {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 800;
+    }
+
+    /* ── History ────────────────────────────────────────────── */
+    .history-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .history-table th, .history-table td {
+      padding: .5rem .75rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .history-table th { color: var(--muted); font-size: .72rem; text-transform: uppercase; }
+    .grade-badge {
+      display: inline-block;
+      padding: .15rem .45rem; border-radius: 5px;
+      font-size: .75rem; font-weight: 800;
+    }
+
+    /* ── Stats cards ────────────────────────────────────────── */
+    .stat-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; }
+    @media (max-width: 600px) { .stat-cards { grid-template-columns: 1fr 1fr; } }
+    .stat-card {
+      background: var(--surface2); border-radius: 10px;
+      padding: 1rem; text-align: center;
+    }
+    .stat-val { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-size: .75rem; color: var(--muted); margin-top: .2rem; }
+
+    /* ── Tabs ───────────────────────────────────────────────── */
+    .tabs { display: flex; gap: .5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab {
+      padding: .5rem 1rem; border-radius: 8px;
+      font-size: .85rem; font-weight: 600;
+      background: var(--surface2); border: 1px solid var(--border);
+      cursor: pointer; color: var(--muted); transition: all .15s;
+    }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* ── Misc ───────────────────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+    .badge {
+      display: inline-block; padding: .2rem .55rem; border-radius: 6px;
+      font-size: .72rem; font-weight: 700;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 2rem; font-size: .9rem; }
+    .copy-toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: var(--green); color: #fff;
+      padding: .6rem 1.2rem; border-radius: 10px;
+      font-size: .85rem; font-weight: 600;
+      opacity: 0; transform: translateY(10px);
+      transition: all .3s; pointer-events: none; z-index: 999;
+    }
+    .copy-toast.show { opacity: 1; transform: translateY(0); }
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Animations ─────────────────────────────────────────── */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .fade-in { animation: fadeIn .35s ease both; }
+
+    /* ── Theme toggle ───────────────────────────────────────── */
+    .theme-toggle {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: .4rem .7rem;
+      cursor: pointer; font-size: .85rem; color: var(--text);
+      transition: all .15s;
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ────────────────────────────────────────────── -->
+<header>
+  <h1>🔐 Password <span>Analyzer</span> Pro</h1>
+  <div class="header-actions">
+    <button class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+    <a href="/api/stats" target="_blank" class="btn btn-ghost btn-sm">📊 Stats API</a>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── Input card ───────────────────────────────────────── -->
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-title">Enter Password to Analyze</div>
+    <div class="input-wrap">
+      <input type="password" id="pwdInput" placeholder="Type your password here…"
+             autocomplete="off" spellcheck="false" oninput="onPasswordInput()" />
+      <button class="toggle-vis" onclick="toggleVisibility()" title="Show/hide">👁</button>
+    </div>
+    <div class="strength-meter">
+      <div class="strength-bar-track">
+        <div class="strength-bar-fill" id="strengthBar"></div>
+      </div>
+      <div class="strength-labels">
+        <span>Very Weak</span><span>Weak</span><span>Moderate</span><span>Strong</span><span>Excellent</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tabs ─────────────────────────────────────────────── -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('analysis')">🔍 Analysis</button>
+    <button class="tab" onclick="switchTab('generator')">⚡ Generator</button>
+    <button class="tab" onclick="switchTab('history')">📋 History</button>
+    <button class="tab" onclick="switchTab('stats')">📊 Statistics</button>
+  </div>
+
+  <!-- ────────── TAB: ANALYSIS ───────────────────────────── -->
+  <div id="tab-analysis">
+    <div id="emptyState" class="empty card fade-in">
+      Start typing a password above to see a full security analysis.
+    </div>
+
+    <div id="analysisResult" style="display:none">
+      <!-- Score + meta -->
+      <div class="card fade-in" style="margin-bottom:1.5rem">
+        <div class="score-ring">
+          <div class="ring-wrap">
+            <svg width="90" height="90" viewBox="0 0 90 90">
+              <circle class="ring-bg" cx="45" cy="45" r="36"/>
+              <circle class="ring-fill" id="ringFill" cx="45" cy="45" r="36"/>
+            </svg>
+            <div class="ring-text">
+              <div class="ring-score" id="ringScore">0</div>
+              <div class="ring-grade" id="ringGrade">F</div>
+            </div>
+          </div>
+          <div class="score-meta">
+            <div class="score-label" id="scoreLabel">–</div>
+            <div class="score-entropy" id="scoreEntropy"></div>
+            <div style="display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap" id="badgeRow"></div>
+          </div>
+        </div>
+
+        <!-- Char stat pills -->
+        <div class="char-pills" id="charPills"></div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Left col -->
+        <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+          <!-- Checks -->
+          <div class="card fade-in">
+            <div class="card-title">Score Breakdown</div>
+            <div class="checks-grid" id="checksGrid"></div>
+          </div>
+
+          <!-- Issues -->
+          <div class="card fade-in" id="issuesCard">
+            <div class="card-title">⚠️ Issues Found</div>
+            <ul class="list-items" id="issuesList"></ul>
+          </div>
+
+          <!-- Suggestions -->
+          <div class="card fade-in" id="suggestCard">
+            <div class="card-title">💡 Suggestions</div>
+            <ul class="list-items" id="suggestList"></ul>
+          </div>
+
+        </div>
+
+        <!-- Right col -->
+        <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+          <!-- Crack times -->
+          <div class="card fade-in">
+            <div class="card-title">⏱ Estimated Crack Times</div>
+            <table class="crack-table" id="crackTable">
+              <thead><tr><th>Attack Scenario</th><th>Time to Crack</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <!-- Actions -->
+          <div class="card fade-in">
+            <div class="card-title">🛠 Actions</div>
+            <div style="display:flex;flex-direction:column;gap:.75rem">
+              <button class="btn btn-primary" onclick="strengthenCurrent()">✨ Auto-Strengthen</button>
+              <button class="btn btn-ghost" onclick="generateAlternatives()">⚡ Generate Alternatives</button>
+              <hr class="divider">
+              <div style="display:flex;gap:.5rem">
+                <input type="text" id="histUser" placeholder="Username for history…"
+                       style="flex:1;padding:.5rem .75rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.85rem"/>
+                <button class="btn btn-ghost btn-sm" onclick="saveToHistory()">💾 Save</button>
+              </div>
+              <div id="histMsg" style="font-size:.8rem;color:var(--muted)"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────────── TAB: GENERATOR ──────────────────────────── -->
+  <div id="tab-generator" style="display:none">
+    <div class="card">
+      <div class="section-header">
+        <div class="card-title" style="margin-bottom:0">Generated Password Suggestions</div>
+        <button class="btn btn-primary btn-sm" onclick="loadGenerator()">🔄 Refresh</button>
+      </div>
+      <div id="genLoading" class="empty">Loading suggestions…</div>
+      <div class="suggestion-list" id="suggestionList" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- ────────── TAB: HISTORY ────────────────────────────── -->
+  <div id="tab-history" style="display:none">
+    <div class="card">
+      <div class="card-title">Password History (Hashed — No Raw Passwords Stored)</div>
+      <div style="display:flex;gap:.5rem;margin-bottom:1rem">
+        <input type="text" id="histLookupUser" placeholder="Username…"
+               style="flex:1;padding:.5rem .75rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.85rem"/>
+        <button class="btn btn-ghost btn-sm" onclick="loadHistory()">🔍 Load</button>
+        <button class="btn btn-danger btn-sm" onclick="clearHistory()">🗑 Clear</button>
+      </div>
+      <div id="historyContent" class="empty">Enter a username and click Load.</div>
+    </div>
+  </div>
+
+  <!-- ────────── TAB: STATS ───────────────────────────────── -->
+  <div id="tab-stats" style="display:none">
+    <div class="card">
+      <div class="section-header">
+        <div class="card-title" style="margin-bottom:0">Global Analysis Statistics</div>
+        <button class="btn btn-ghost btn-sm" onclick="loadStats()">🔄 Refresh</button>
+      </div>
+      <div id="statsContent" class="empty">Loading stats…</div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- Copy toast -->
+<div class="copy-toast" id="copyToast">✅ Copied!</div>
+
+<script>
+/* ── State ─────────────────────────────────────────────── */
+let currentResult = null;
+let debounceTimer = null;
+
+/* ── Theme ─────────────────────────────────────────────── */
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.querySelector('.theme-toggle').textContent = isDark ? '🌙 Dark' : '☀️ Light';
+}
+
+/* ── Tabs ───────────────────────────────────────────────── */
+function switchTab(name) {
+  ['analysis','generator','history','stats'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
+    document.querySelectorAll('.tab')[['analysis','generator','history','stats'].indexOf(t)]
+      .classList.toggle('active', t === name);
+  });
+  if (name === 'generator') loadGenerator();
+  if (name === 'stats')     loadStats();
+}
+
+/* ── Password input ─────────────────────────────────────── */
+function toggleVisibility() {
+  const inp = document.getElementById('pwdInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function onPasswordInput() {
+  clearTimeout(debounceTimer);
+  const pwd = document.getElementById('pwdInput').value;
+  updateStrengthBar(pwd);
+  debounceTimer = setTimeout(() => analyzePassword(pwd), 350);
+}
+
+function updateStrengthBar(pwd) {
+  const len = pwd.length;
+  const pct = Math.min(100, len * 5);
+  const bar = document.getElementById('strengthBar');
+  bar.style.width = pct + '%';
+  bar.style.background = pct < 25 ? '#ef4444' : pct < 50 ? '#f97316' : pct < 75 ? '#eab308' : '#22c55e';
+}
+
+/* ── Analyze ────────────────────────────────────────────── */
+async function analyzePassword(pwd) {
+  if (!pwd) {
+    document.getElementById('emptyState').style.display = '';
+    document.getElementById('analysisResult').style.display = 'none';
+    return;
+  }
+
+  const res = await fetch('/api/analyze', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({password: pwd}),
+  });
+  currentResult = await res.json();
+  renderAnalysis(currentResult);
+}
+
+function renderAnalysis(r) {
+  document.getElementById('emptyState').style.display = 'none';
+  const el = document.getElementById('analysisResult');
+  el.style.display = '';
+
+  /* Strength bar (accurate) */
+  const bar = document.getElementById('strengthBar');
+  bar.style.width = r.score + '%';
+  bar.style.background = scoreColor(r.score);
+
+  /* Ring */
+  const ring = document.getElementById('ringFill');
+  const offset = 226 - (226 * r.score / 100);
+  ring.style.strokeDashoffset = offset;
+  ring.style.stroke = scoreColor(r.score);
+  document.getElementById('ringScore').textContent = r.score;
+  document.getElementById('ringScore').style.color = scoreColor(r.score);
+  document.getElementById('ringGrade').textContent = r.grade;
+
+  /* Label */
+  document.getElementById('scoreLabel').textContent = r.label;
+  document.getElementById('scoreEntropy').textContent =
+    `Entropy: ${r.entropy} bits · Length: ${r.length} chars · ${r.char_stats.unique} unique`;
+
+  /* Badges */
+  const br = document.getElementById('badgeRow');
+  br.innerHTML = '';
+  if (r.is_common)        br.innerHTML += badge('🚨 Common Password', '#ef4444');
+  if (r.is_leet)          br.innerHTML += badge('🔤 Leet-Speak', '#f97316');
+  if (r.has_date_pattern) br.innerHTML += badge('📅 Date Pattern', '#eab308');
+  if (r.score >= 80)      br.innerHTML += badge('✅ Strong', '#22c55e');
+
+  /* Char pills */
+  const pills = document.getElementById('charPills');
+  const cs = r.char_stats;
+  pills.innerHTML = [
+    ['Lowercase', cs.lowercase, '#6c63ff'],
+    ['Uppercase', cs.uppercase, '#22c55e'],
+    ['Digits',    cs.digits,    '#eab308'],
+    ['Special',   cs.special,   '#f97316'],
+    ['Unique',    cs.unique + '/' + cs.total, '#a78bfa'],
+  ].map(([lbl, val, col]) => `
+    <div class="char-pill">
+      <div class="dot" style="background:${col}"></div>
+      ${lbl}: <strong>${val}</strong>
+    </div>
+  `).join('');
+
+  /* Checks */
+  const cg = document.getElementById('checksGrid');
+  const checks = r.checks;
+  cg.innerHTML = [
+    ['Length',    checks.length,    '#22c55e'],
+    ['Complexity',checks.complexity,'#6c63ff'],
+    ['Uniqueness',checks.uniqueness,'#eab308'],
+    ['Entropy',   checks.entropy,   '#f97316'],
+  ].map(([name, ck, col]) => {
+    const pct = Math.min(100, Math.round((ck.score / ck.max) * 100));
+    return `<div class="check-item">
+      <div class="check-label">${name}</div>
+      <div class="check-bar-track">
+        <div class="check-bar-fill" style="width:${pct}%;background:${col}"></div>
+      </div>
+      <div class="check-val" style="color:${col}">${ck.score}/${ck.max}</div>
+    </div>`;
+  }).join('');
+
+  /* Issues */
+  const il = document.getElementById('issuesList');
+  il.innerHTML = r.issues.length
+    ? r.issues.map(i => `<li class="issue"><span class="icon">⚠️</span>${i}</li>`).join('')
+    : '<li class="suggest"><span class="icon">✅</span>No critical issues detected.</li>';
+
+  /* Suggestions */
+  const sl = document.getElementById('suggestList');
+  sl.innerHTML = r.suggestions.length
+    ? r.suggestions.map(s => `<li class="suggest"><span class="icon">💡</span>${s}</li>`).join('')
+    : '<li class="suggest"><span class="icon">🎉</span>No suggestions — great password!</li>';
+
+  /* Crack times */
+  const tbody = document.querySelector('#crackTable tbody');
+  tbody.innerHTML = Object.entries(r.crack_times).map(([k, v]) =>
+    `<tr><td>${k}</td><td style="color:${crackColor(v)}">${v}</td></tr>`
+  ).join('');
+}
+
+function scoreColor(s) {
+  if (s >= 80) return '#22c55e';
+  if (s >= 60) return '#6c63ff';
+  if (s >= 40) return '#eab308';
+  if (s >= 20) return '#f97316';
+  return '#ef4444';
+}
+
+function crackColor(t) {
+  if (t.includes('Instantly') || t.includes('second')) return '#ef4444';
+  if (t.includes('minute') || t.includes('hour'))       return '#f97316';
+  if (t.includes('day') || t.includes('month'))         return '#eab308';
+  if (t.includes('year'))                               return '#22c55e';
+  return '#a78bfa';
+}
+
+function badge(text, color) {
+  return `<span class="badge" style="background:${color}22;color:${color};border:1px solid ${color}44">${text}</span>`;
+}
+
+/* ── Strengthen ─────────────────────────────────────────── */
+async function strengthenCurrent() {
+  const pwd = document.getElementById('pwdInput').value;
+  if (!pwd) return;
+  const res = await fetch('/api/strengthen', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({password: pwd}),
+  });
+  const data = await res.json();
+  document.getElementById('pwdInput').value = data.password;
+  onPasswordInput();
+}
+
+/* ── Generator ──────────────────────────────────────────── */
+async function loadGenerator() {
+  document.getElementById('genLoading').style.display = '';
+  document.getElementById('suggestionList').style.display = 'none';
+
+  const pwd = document.getElementById('pwdInput').value;
+  const res = await fetch('/api/generate', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({count: 8, original: pwd}),
+  });
+  const data = await res.json();
+  renderSuggestions(data.suggestions);
+}
+
+function renderSuggestions(suggestions) {
+  document.getElementById('genLoading').style.display = 'none';
+  const list = document.getElementById('suggestionList');
+  list.style.display = 'flex';
+  list.innerHTML = suggestions.map(s => `
+    <div class="suggestion-item">
+      <div style="flex:1;min-width:0">
+        <div class="suggestion-pwd">${s.password}</div>
+        <div class="suggestion-meta">${s.type} · ${s.length} chars · ${s.entropy} bits · Offline crack: ${s.crack_times?.['Offline (bcrypt)'] || '?'}</div>
+      </div>
+      <div class="suggestion-score">
+        <div class="score-badge" style="background:${scoreColor(s.score)}22;color:${scoreColor(s.score)};border:2px solid ${scoreColor(s.score)}">
+          ${s.grade}
+        </div>
+        <div style="font-size:.65rem;color:var(--muted)">${s.score}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="copyText('${s.password}')">📋</button>
+      <button class="btn btn-ghost btn-sm" onclick="usePassword('${s.password}')">↗ Use</button>
+    </div>
+  `).join('');
+}
+
+function generateAlternatives() {
+  switchTab('generator');
+  loadGenerator();
+}
+
+function usePassword(pwd) {
+  document.getElementById('pwdInput').value = pwd;
+  switchTab('analysis');
+  onPasswordInput();
+}
+
+/* ── History ────────────────────────────────────────────── */
+async function saveToHistory() {
+  const pwd  = document.getElementById('pwdInput').value;
+  const user = document.getElementById('histUser').value.trim();
+  const msg  = document.getElementById('histMsg');
+
+  if (!user) { msg.textContent = '⚠️ Enter a username first.'; return; }
+  if (!currentResult) { msg.textContent = '⚠️ Analyze a password first.'; return; }
+
+  const res = await fetch('/api/history/save', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({username: user, password: pwd, score: currentResult.score, grade: currentResult.grade}),
+  });
+  const data = await res.json();
+  msg.textContent = data.message;
+  msg.style.color = data.reused ? '#ef4444' : '#22c55e';
+}
+
+async function loadHistory() {
+  const user = document.getElementById('histLookupUser').value.trim();
+  if (!user) return;
+  const res = await fetch(`/api/history/${encodeURIComponent(user)}`);
+  const data = await res.json();
+  const el = document.getElementById('historyContent');
+
+  if (!data.history.length) {
+    el.innerHTML = '<div class="empty">No history found for this user.</div>';
+    return;
+  }
+
+  el.innerHTML = `<table class="history-table">
+    <thead><tr><th>#</th><th>Grade</th><th>Score</th><th>Length</th><th>Date</th></tr></thead>
+    <tbody>${data.history.map((h, i) => `
+      <tr>
+        <td>${i+1}</td>
+        <td><span class="grade-badge" style="background:${scoreColor(h.score||0)}22;color:${scoreColor(h.score||0)}">${h.grade}</span></td>
+        <td>${h.score}</td>
+        <td>${h.length} chars</td>
+        <td>${h.created_at?.slice(0,10) || '–'}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function clearHistory() {
+  const user = document.getElementById('histLookupUser').value.trim();
+  if (!user || !confirm(`Delete ALL history for "${user}"?`)) return;
+  await fetch(`/api/history/${encodeURIComponent(user)}`, {method:'DELETE'});
+  document.getElementById('historyContent').innerHTML = '<div class="empty">History cleared.</div>';
+}
+
+/* ── Stats ──────────────────────────────────────────────── */
+async function loadStats() {
+  const res = await fetch('/api/stats');
+  const s = await res.json();
+  const el = document.getElementById('statsContent');
+
+  if (!s.total_analyses) {
+    el.innerHTML = '<div class="empty">No analyses recorded yet. Try analyzing some passwords!</div>';
+    return;
+  }
+
+  const grades = s.grade_distribution || {};
+  const gradeBars = Object.entries(grades).map(([g, n]) =>
+    `<div style="display:flex;align-items:center;gap:.5rem;font-size:.82rem">
+       <span class="grade-badge" style="background:${scoreColor(g==='A+'||g==='A'?90:g==='B'?75:g==='C'?55:g==='D'?35:15)}22;color:${scoreColor(g==='A+'||g==='A'?90:g==='B'?75:g==='C'?55:g==='D'?35:15)}">${g}</span>
+       <div style="flex:1;height:8px;background:var(--surface2);border-radius:99px;overflow:hidden">
+         <div style="height:100%;width:${Math.round(n/s.total_analyses*100)}%;background:var(--accent);border-radius:99px"></div>
+       </div>
+       <span style="color:var(--muted);min-width:2rem">${n}</span>
+    </div>`
+  ).join('');
+
+  el.innerHTML = `
+    <div class="stat-cards" style="margin-bottom:1.5rem">
+      <div class="stat-card"><div class="stat-val">${s.total_analyses}</div><div class="stat-lbl">Total Analyses</div></div>
+      <div class="stat-card"><div class="stat-val">${s.avg_score}</div><div class="stat-lbl">Avg Score</div></div>
+      <div class="stat-card"><div class="stat-val">${s.avg_entropy}</div><div class="stat-lbl">Avg Entropy (bits)</div></div>
+      <div class="stat-card"><div class="stat-val">${s.total_users}</div><div class="stat-lbl">Users</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--red)">${s.common_password_attempts}</div><div class="stat-lbl">Common Passwords Tried</div></div>
+    </div>
+    <div class="card-title">Grade Distribution</div>
+    <div style="display:flex;flex-direction:column;gap:.5rem">${gradeBars || '<div class="empty">No data</div>'}</div>
+  `;
+}
+
+/* ── Clipboard ──────────────────────────────────────────── */
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const t = document.getElementById('copyToast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  });
+}
+</script>
+</body>
+</html>
